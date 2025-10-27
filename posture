@@ -1,0 +1,54 @@
+#include <SoftwareSerial.h>
+SoftwareSerial BT(2, 3); // RX, TX for Bluetooth
+
+#define TRIG 9
+#define ECHO 10
+#define BUZZER 8
+
+long duration;
+int distance;
+int safeDistance = 40; // Adjust according to your setup (cm)
+
+void setup() {
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  pinMode(BUZZER, OUTPUT);
+  Serial.begin(9600);
+  BT.begin(9600); // Bluetooth default baud rate
+
+  Serial.println("Smart Posture Monitoring System Started");
+  BT.println("Posture System Active");
+}
+
+void loop() {
+  // Trigger ultrasonic pulse
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+
+  // Read the echo time
+  duration = pulseIn(ECHO, HIGH);
+  distance = duration * 0.034 / 2; // Convert to cm
+
+  // Display readings
+  Serial.print("Distance: ");
+  Serial.print(distance);
+  Serial.println(" cm");
+
+  BT.print("Distance: ");
+  BT.print(distance);
+  BT.println(" cm");
+
+  // Check posture (inverted logic)
+  if (distance < safeDistance) {
+    digitalWrite(BUZZER, LOW); // OK → no buzzer
+    BT.println("✅ Posture OK");
+  } else {
+    digitalWrite(BUZZER, HIGH); // Not correct → buzzer on
+    BT.println("⚠️ Posture Not Correct! Sit upright.");
+  }
+
+  delay(1000); // 1-second interval
+}
